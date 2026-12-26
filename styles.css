@@ -1,0 +1,286 @@
+* {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b0714;
+            font-family: 'Inter', sans-serif;
+            color: white;
+            touch-action: none;
+        }
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background: radial-gradient(circle at 50% 30%, #37135d, #0b0714 65%);
+            text-align: center;
+        }
+        .loading-screen.is-hidden {
+            display: none;
+        }
+        .loading-kicker {
+            color: #22d3ee;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.24em;
+        }
+        .loading-spinner {
+            width: 70px;
+            height: 70px;
+            margin: 30px auto;
+            border: 5px solid rgba(255, 255, 255, 0.12);
+            border-top-color: #22d3ee;
+            border-right-color: #fb923c;
+            border-radius: 50%;
+            animation: loading-spin 0.8s linear infinite;
+        }
+        .loading-content h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            letter-spacing: 0.08em;
+        }
+        .loading-content p {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+        #loading-back-btn {
+            margin-top: 16px;
+            padding: 12px 18px;
+            border: 1px solid #22d3ee;
+            border-radius: 12px;
+            background: #16384a;
+            color: white;
+            cursor: pointer;
+        }
+        @keyframes loading-spin {
+            to { transform: rotate(360deg); }
+        }
+        .font-racing {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .home-panel {
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        /* Efeitos Neon */
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.8), 0 0 25px rgba(6, 182, 212, 0.5);
+        }
+        .neon-text-orange {
+            text-shadow: 0 0 10px rgba(249, 115, 22, 0.8), 0 0 25px rgba(249, 115, 22, 0.5);
+        }
+        .neon-border-purple {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.35), inset 0 0 15px rgba(168, 85, 247, 0.15);
+        }
+        .glass-panel {
+            background: rgba(15, 10, 28, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(168, 85, 247, 0.35);
+        }
+        .track-choice {
+            min-height: 100px;
+            padding: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: 16px;
+            color: white;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .track-choice[aria-pressed="true"] {
+            border-color: #22d3ee;
+            box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+        }
+        .track-choice:focus-visible {
+            outline: 2px solid white;
+            outline-offset: 3px;
+        }
+        .track-choice-canyon {
+            background: linear-gradient(160deg, #287cac 0%, #e59b5e 55%, #66351f 100%);
+        }
+        .track-choice-nebula {
+            background: radial-gradient(circle at 75% 25%, #c026d3, #371163 48%, #08071d 100%);
+        }
+        .track-choice-nightmare {
+            background: radial-gradient(circle at 75% 25%, #c2410c, #531323 48%, #120718 100%);
+        }
+        .track-choice-coast {
+            background: linear-gradient(155deg, #0b5b88, #13a5ba 55%, #c49755);
+        }
+        .track-choice-title, .track-choice-description {
+            display: block;
+            text-shadow: 0 2px 6px #000;
+        }
+        .track-choice-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .track-choice-description {
+            margin-top: 6px;
+            font-size: 11px;
+        }
+        /* Animação do Countdown */
+        @keyframes popIn {
+            0% { transform: scale(0.4); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .countdown-pop {
+            animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        /* Efeito visual de velocidade (Nitro) */
+        #speed-lines {
+            background: radial-gradient(circle, transparent 45%, rgba(6, 182, 212, 0.25) 100%);
+            box-shadow: inset 0 0 80px rgba(6, 182, 212, 0.5);
+            transition: opacity 0.2s ease;
+        }
+        /* Botões Touch */
+        .touch-btn {
+            background: rgba(15, 10, 28, 0.65);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(6px);
+            transition: transform 0.08s, background 0.08s, border-color 0.08s;
+        }
+        .touch-btn:active, .touch-btn.active {
+            transform: scale(0.92);
+            background: rgba(6, 182, 212, 0.45);
+            border-color: #22d3ee;
+        }
+        .touch-btn-nitro:active, .touch-btn-nitro.active {
+            background: rgba(249, 115, 22, 0.55);
+            border-color: #fb923c;
+        }
+        /* Scroll customizado suave se necessário em telas muito baixas */
+        .menu-scroll, .menu-scroll *, .home-panel, .home-panel * {
+            touch-action: pan-y;
+        }
+        .menu-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .menu-scroll::-webkit-scrollbar-thumb {
+            background: rgba(168, 85, 247, 0.5);
+            border-radius: 4px;
+        }
+
+        .home-screen {
+            background: linear-gradient(90deg, rgba(5, 8, 20, .96) 0%, rgba(7, 10, 25, .82) 48%, rgba(8, 9, 21, .35) 100%);
+        }
+        .home-panel {
+            width: min(1120px, 100%);
+            min-height: min(700px, 90vh);
+            padding: clamp(24px, 5vw, 58px);
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(115deg, rgba(11, 17, 33, .97), rgba(11, 17, 33, .78) 58%, rgba(11, 17, 33, .35));
+            border: 1px solid rgba(168, 203, 224, .18);
+            border-radius: 24px;
+            box-shadow: 0 30px 90px rgba(0, 0, 0, .4);
+        }
+        .home-brand { display: flex; align-items: center; gap: 12px; color: #d7e5ee; font-size: 11px; font-weight: 800; letter-spacing: .12em; line-height: 1.4; }
+        .home-brand strong { color: #6f879c; font-size: 9px; }
+        .brand-mark { display: grid; place-items: center; width: 43px; height: 43px; background: #54e6ee; color: #081322; font: italic 900 17px 'Orbitron', sans-serif; transform: skew(-9deg); }
+        .home-season { margin-left: auto; color: #7e94a6; font-size: 10px; }
+        .home-content { width: min(570px, 100%); margin: auto 0; padding: 45px 0; }
+        .home-kicker, .settings-kicker { color: #58e6ed; font-size: 10px; font-weight: 800; letter-spacing: .2em; }
+        .home-kicker span { display: inline-block; width: 26px; height: 2px; margin: 0 8px 3px 0; background: #58e6ed; }
+        .home-title { margin: 18px 0 0; color: #f5fafc; font: italic 900 clamp(34px, 6vw, 66px)/1 'Orbitron', sans-serif; letter-spacing: -.05em; }
+        .home-title em { display: block; color: #58e6ed; font-style: inherit; }
+        .home-title small { display: block; margin-top: 12px; color: #9eafbf; font: 800 12px 'Inter', sans-serif; letter-spacing: .4em; }
+        .home-description { max-width: 390px; margin: 24px 0; color: #b7c8d4; font-size: 14px; line-height: 1.7; }
+        .home-play, .settings-done { border: 0; background: linear-gradient(105deg, #5ef2f1, #19aaba); color: #06121e; font-weight: 900; letter-spacing: .09em; cursor: pointer; }
+        .home-play { display: flex; justify-content: space-between; align-items: center; width: min(360px, 100%); padding: 19px 22px; border-radius: 8px; font-size: 13px; box-shadow: 0 8px 30px rgba(34, 211, 238, .16); }
+        .home-play span:last-child { font-size: 22px; line-height: 12px; }
+        .home-play:hover, .settings-done:hover { filter: brightness(1.12); }
+        .home-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .home-secondary { padding: 13px 15px; border: 1px solid #3d5060; border-radius: 8px; background: rgba(15, 25, 39, .75); color: #d8e6ed; cursor: pointer; }
+        .home-secondary span { margin-left: 5px; font-size: 10px; font-weight: 800; letter-spacing: .06em; }
+        .home-secondary:hover, .settings-close:hover { border-color: #58e6ed; color: white; }
+        .home-help { max-width: 440px; margin-top: 16px; color: #c1d0da; font-size: 12px; line-height: 1.6; }
+        .home-footer { display: flex; flex-wrap: wrap; gap: 22px; padding-top: 20px; border-top: 1px solid rgba(180, 214, 230, .15); color: #7f95a4; font-size: 9px; font-weight: 800; letter-spacing: .14em; }
+        .settings-screen { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 6, 14, .82); backdrop-filter: blur(8px); }
+        .settings-screen.hidden { display: none; }
+        .settings-panel { width: min(480px, 100%); max-height: 92vh; overflow-y: auto; padding: 28px; border: 1px solid #33495b; border-radius: 18px; background: #101a29; box-shadow: 0 30px 80px #0009; touch-action: pan-y; }
+        .settings-panel * { touch-action: pan-y; }
+        .settings-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+        .settings-heading h2 { margin: 8px 0 0; font: 800 clamp(16px, 5vw, 22px) 'Orbitron', sans-serif; }
+        .settings-close { flex-shrink: 0; width: 36px; height: 36px; border: 1px solid #425568; border-radius: 8px; background: #1a2a3a; color: #c4d2dc; cursor: pointer; }
+        .settings-section { margin-top: 24px; }
+        .settings-section h3 { display: flex; justify-content: space-between; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid #334556; font-size: 11px; letter-spacing: .18em; }
+        .settings-section h3 span { color: #5e7588; }
+        .settings-section label { display: flex; justify-content: space-between; margin-top: 14px; color: #d3e1e9; font-size: 13px; }
+        .settings-section output { color: #58e6ed; font-weight: 800; }
+        .settings-section input[type="range"] { width: 100%; margin-top: 10px; accent-color: #42dce6; touch-action: none; cursor: pointer; }
+        .settings-section p { color: #d3e1e9; font-size: 13px; }
+        .settings-hint { display: block; margin-top: 4px; color: #8196a6; font-size: 11px; }
+        .settings-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+        .settings-options .quality-btn { padding: 12px 4px; border: 1px solid #43576a; border-radius: 8px; background: #1a2a3a; color: #cbd9e2; font-size: 11px; font-weight: 800; cursor: pointer; }
+        .settings-options .quality-btn[aria-pressed="true"] { border-color: #58e6ed; background: #124652; color: #a4faff; }
+        .settings-fps { display: flex; justify-content: space-between; margin-top: 18px; color: #aabcc9; font-size: 12px; }
+        .settings-fps strong { color: #58e6ed; }
+        .settings-status { min-height: 1em; margin: 8px 0; color: #fbbf24; font-size: 11px; }
+        .settings-done { width: 100%; padding: 14px; border-radius: 8px; font-size: 12px; }
+        #hud-screen .glass-panel, #mute-btn.glass-panel { background: rgba(8, 17, 30, .88); border-color: rgba(122, 177, 196, .3); box-shadow: 0 6px 22px rgba(0, 0, 0, .25); }
+        #hud-screen .neon-text-cyan, #hud-screen .neon-text-orange { text-shadow: none; }
+        .hud-race-info .glass-panel, .hud-timer, .hud-telemetry .glass-panel, .hud-mobile-telemetry { border-radius: 10px; }
+        .hud-race-info .glass-panel:first-child { border-left: 3px solid #fb923c; }
+        .hud-telemetry .glass-panel:first-child { border-right: 3px solid #4ce1e9; }
+        .hud-speed-panel { min-width: 180px; }
+        .hud-speed-label { margin-bottom: 5px; color: #8ca5b5; font-size: 9px; font-weight: 800; letter-spacing: .18em; }
+        .touch-btn { touch-action: none; background: rgba(10, 25, 40, .78); border-color: rgba(151, 213, 230, .55); box-shadow: 0 5px 16px rgba(0, 0, 0, .3); }
+        #touch-controls { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
+        @media (pointer: coarse) {
+            #touch-controls { display: flex; }
+            #hud-screen .hud-mobile-telemetry { display: flex; }
+            #hud-screen .hud-telemetry { display: none; }
+        }
+        @media (max-width: 767px), (pointer: coarse) {
+            #hud-screen .hud-mobile-telemetry { bottom: max(100px, calc(env(safe-area-inset-bottom) + 88px)); }
+            .hud-tools canvas { width: 64px; height: 64px; }
+            #touch-controls { gap: 8px; }
+            #touch-controls > div { gap: 6px; }
+            #touch-controls .touch-btn { width: 52px; height: 58px; }
+            #touch-controls #btn-gas { height: 68px; }
+            #touch-controls #btn-nitro { width: 48px; height: 48px; }
+        }
+        @media (max-height: 500px) {
+            .home-panel { min-height: 0; }
+            .home-content { padding: 20px 0; }
+            .home-title { font-size: 34px; }
+            .home-description { margin: 12px 0; }
+            .home-play { padding: 12px 18px; }
+            .home-footer { display: none; }
+            #hud-screen .hud-mobile-telemetry { bottom: max(74px, calc(env(safe-area-inset-bottom) + 65px)); }
+            #touch-controls .touch-btn { width: 46px; height: 48px; }
+            #touch-controls #btn-gas { height: 58px; }
+            #touch-controls #btn-nitro { width: 44px; height: 44px; }
+        }
+        @media (max-width: 420px) {
+            #hud-screen .hud-race-info { gap: 4px; }
+            #hud-screen .hud-race-info .glass-panel { padding: 6px 8px; gap: 4px; }
+            #hud-pos { font-size: 20px; }
+            #hud-lap { font-size: 16px; }
+            #hud-screen .hud-tools { right: 48px; gap: 4px; }
+            #hud-screen .hud-tools canvas { width: 52px; height: 52px; }
+            #pause-btn, #mute-btn { padding: 7px; }
+        }
+    

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TURBO ALAGOAS 3D</title>
+    <!-- Tailwind CSS para UI moderna e responsiva -->
+    <script defer src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js via CDN -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:ital,wght@0,600;0,800;1,900&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+        <div class="loading-content">
+            <div class="loading-kicker">TURBO ALAGOAS 3D</div>
+            <div class="loading-spinner"></div>
+            <h2 id="loading-title">PREPARANDO A PISTA</h2>
+            <p id="loading-message">Carregando carros e cenário...</p>
+            <button id="loading-back-btn" type="button" hidden>VOLTAR AO MENU</button>
+        </div>
+    </div>
+
+    <!-- Canvas 3D do Three.js -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Overlay de Linhas de Velocidade (Nitro) -->
+    <div id="speed-lines" class="fixed inset-0 z-10 pointer-events-none opacity-0"></div>
+
+    <!-- Botão de Som Global (sempre acessível no topo) -->
+    <button id="mute-btn" title="Mutar / Ativar Som"
+        class="fixed top-3 right-3 z-50 glass-panel rounded-full p-2.5 text-cyan-300 hover:text-white hover:border-cyan-400 transition shadow-lg">
+        <svg id="icon-sound-on" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <svg id="icon-sound-off" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+    </button>
+
+    <!-- ==========================================
+         TELA INICIAL (MENU PRINCIPAL)
+    =========================================== -->
+    <div id="home-screen" class="home-screen fixed inset-0 z-30 flex items-center justify-center p-4">
+        <div class="home-panel">
+            <div class="home-brand"><span class="brand-mark">TA</span><span>ALAGOAS<br><strong>RACING CLUB</strong></span><span class="home-season">TEMPORADA 01</span></div>
+            <div class="home-content">
+                <div class="home-kicker"><span></span> PRONTO PARA ACELERAR?</div>
+                <h1 class="home-title">TURBO <em>ALAGOAS</em><small>3D RACING</small></h1>
+                <p class="home-description">Escolha sua máquina, domine as pistas e deixe seus rivais para trás.</p>
+                <button id="open-garage-btn" class="home-play"><span>INICIAR CORRIDA</span><span aria-hidden="true">→</span></button>
+                <div class="home-actions">
+                    <button id="settings-home-btn" class="home-secondary">⚙ <span>CONFIGURAÇÕES</span></button>
+                    <button id="controls-btn" class="home-secondary" aria-expanded="false">? <span>COMO JOGAR</span></button>
+                </div>
+                <div id="controls-info" class="hidden home-help">
+                    Use <strong>W/A/S/D</strong> ou as <strong>setas</strong> para dirigir, <strong>Espaço</strong> para nitro, <strong>R</strong> para reposicionar e <strong>P/Esc</strong> para pausar. No celular, use os botões na tela.
+                </div>
+            </div>
+            <div class="home-footer"><span>3 CARROS</span><span>4 PISTAS</span><span>ADRENALINA SEM LIMITES</span></div>
+        </div>
+    </div>
+
+    <div id="settings-screen" class="settings-screen hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="settings-panel">
+            <div class="settings-heading">
+                <div><span class="settings-kicker">AJUSTE SUA EXPERIÊNCIA</span><h2 id="settings-title">CONFIGURAÇÕES</h2></div>
+                <button id="settings-close-btn" class="settings-close" type="button" aria-label="Fechar configurações">✕</button>
+            </div>
+            <section class="settings-section">
+                <h3>SOM <span>01</span></h3>
+                <label for="volume-master">Volume geral <output id="volume-master-value">100%</output></label>
+                <input id="volume-master" type="range" min="0" max="100" step="5" value="100">
+                <label for="volume-music">Música <output id="volume-music-value">100%</output></label>
+                <input id="volume-music" type="range" min="0" max="100" step="5" value="100">
+            </section>
+            <section class="settings-section">
+                <h3>GRÁFICOS <span>02</span></h3>
+                <p>Qualidade visual <span class="settings-hint">Menor qualidade pode melhorar o desempenho.</span></p>
+                <div class="settings-options">
+                    <button type="button" data-quality="low" class="quality-btn" aria-pressed="false">BAIXO</button>
+                    <button type="button" data-quality="medium" class="quality-btn" aria-pressed="true">MÉDIO</button>
+                    <button type="button" data-quality="high" class="quality-btn" aria-pressed="false">ALTO</button>
+                </div>
+                <div class="settings-fps"><span>Limite de quadros</span><strong>40 FPS</strong></div>
+            </section>
+            <p id="settings-status" class="settings-status" aria-live="polite"></p>
+            <button id="settings-done-btn" class="settings-done" type="button">PRONTO</button>
+        </div>
+    </div>
+
+    <div id="menu-screen" class="fixed inset-0 z-30 hidden items-center justify-center p-3 bg-gradient-to-b from-purple-950/60 via-slate-950/50 to-black/75">
+        <div class="glass-panel neon-border-purple rounded-3xl w-full max-w-2xl p-5 sm:p-7 max-h-[95vh] overflow-y-auto menu-scroll">
+            <button id="garage-back-btn" type="button" class="text-xs text-cyan-300 hover:text-white transition mb-2">← MENU PRINCIPAL</button>
+            <!-- Cabeçalho -->
+            <div class="text-center mb-5">
+                <div class="inline-block px-3 py-1 mb-2 rounded-full bg-orange-500/20 border border-orange-500/50 text-orange-300 text-xs font-bold tracking-widest uppercase">
+                    Escolha sua corrida
+                </div>
+                <h1 class="font-racing text-3xl sm:text-5xl font-black italic tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-purple-400 to-orange-400 neon-text-cyan">
+                    TURBO ALAGOAS 3D
+                </h1>
+                <p class="text-slate-300 text-xs sm:text-sm mt-1">Escolha seu destino e acelere!</p>
+            </div>
+
+            <div class="mb-5">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-cyan-300 mb-2.5">Escolha a pista</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" class="track-choice track-choice-canyon" data-track="canyon" aria-pressed="true">
+                        <span class="track-choice-title">MEGA CÂNION</span>
+                        <span class="track-choice-description">Deserto, ponte e saltos</span>
+                    </button>
+                    <button type="button" class="track-choice track-choice-nebula" data-track="nebula" aria-pressed="false">
+                        <span class="track-choice-title">NEBULOSA VIOLETA</span>
+                        <span class="track-choice-description">Espaço, estrelas e salto orbital</span>
+                    </button>
+                    <button type="button" class="track-choice track-choice-nightmare" data-track="nightmare" aria-pressed="false">
+                        <span class="track-choice-title">PESADELO CIRCUIT</span>
+                        <span class="track-choice-description">Lava, mansão e mega salto</span>
+                    </button>
+                    <button type="button" class="track-choice track-choice-coast" data-track="coast" aria-pressed="false">
+                        <span class="track-choice-title">COSTA 40 KM</span>
+                        <span class="track-choice-description">Mar, farol e mega rampa</span>
+                    </button>
+                </div>
+                <p id="track-status" class="text-xs text-slate-300 mt-2" aria-live="polite">Pista selecionada: Mega Cânion</p>
+            </div>
+
+            <div class="mb-5">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-cyan-300 mb-2.5">Modo de jogo</h2>
+                <div class="rounded-2xl border border-cyan-400 bg-cyan-500/15 p-3">
+                    <div class="font-racing text-xs font-bold text-white">CORRIDA CONTRA BOTS</div>
+                    <p class="text-xs text-slate-300 mt-1">Você contra três rivais controlados pelo jogo.</p>
+                </div>
+            </div>
+
+            <!-- Seletor de Carros -->
+            <div class="mb-5">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-cyan-300 mb-2.5 flex items-center gap-2">
+                    <span>Escolha seu Carro</span>
+                    <span class="h-px flex-1 bg-cyan-500/30"></span>
+                </h2>
+                <div id="car-selector" class="grid grid-cols-3 gap-2.5 sm:gap-3">
+                    <!-- Preenchido via JS -->
+                </div>
+                <div class="mt-3 flex items-center gap-3 rounded-2xl border border-white/10 bg-black/35 px-3">
+                    <canvas id="car-preview" class="w-40 h-24 shrink-0" aria-label="Prévia 3D do carro selecionado"></canvas>
+                    <div class="min-w-0">
+                        <div class="text-[10px] uppercase tracking-wider text-cyan-300">Carro selecionado</div>
+                        <div id="selected-car-name" class="font-racing text-xs sm:text-sm font-bold text-white"></div>
+                        <div class="text-[10px] text-slate-400 mt-1">Escolha acima e clique em CORRER</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configurações: Voltas e Qualidade -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                <div class="bg-black/35 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xs font-bold uppercase tracking-wider text-purple-300 mb-2">Voltas</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button data-laps="2" class="lap-btn py-2 rounded-xl text-sm font-bold border border-white/15 bg-white/5 hover:bg-white/10 transition">2 Voltas</button>
+                        <button data-laps="3" class="lap-btn py-2 rounded-xl text-sm font-bold border border-cyan-400 bg-cyan-500/25 text-cyan-200 transition">3 Voltas</button>
+                    </div>
+                </div>
+                <div class="bg-black/35 rounded-2xl p-3 border border-white/10">
+                    <div class="text-xs font-bold uppercase tracking-wider text-purple-300 mb-2">Qualidade Gráfica</div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button data-quality="low" class="quality-btn py-2 rounded-xl text-xs font-bold border border-white/15 bg-white/5 hover:bg-white/10 transition" aria-pressed="false">Baixo</button>
+                        <button data-quality="medium" class="quality-btn py-2 rounded-xl text-xs font-bold border border-cyan-400 bg-cyan-500/25 text-cyan-200 transition" aria-pressed="true">Médio</button>
+                        <button data-quality="high" class="quality-btn py-2 rounded-xl text-xs font-bold border border-white/15 bg-white/5 hover:bg-white/10 transition" aria-pressed="false">Alto</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botão Correr -->
+            <button id="start-btn" class="w-full py-3.5 sm:py-4 rounded-2xl font-racing text-xl sm:text-2xl font-black tracking-widest text-white bg-gradient-to-r from-cyan-500 via-purple-600 to-orange-500 hover:brightness-110 active:scale-[0.98] transition shadow-[0_0_25px_rgba(6,182,212,0.45)] cursor-pointer">
+                CORRER
+            </button>
+
+            <!-- Dica de Controles -->
+            <div class="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+                <span><strong class="text-cyan-300">W/A/S/D</strong> ou <strong class="text-cyan-300">Setas</strong>: Dirigir</span>
+                <span><strong class="text-orange-300">Espaço</strong>: Nitro</span>
+                <span><strong class="text-purple-300">R</strong>: Reposicionar</span>
+                <span><strong class="text-slate-200">P/Esc</strong>: Pausar</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         HUD DURANTE A CORRIDA
+    =========================================== -->
+    <div id="hud-screen" class="fixed inset-0 z-20 pointer-events-none hidden">
+        <!-- Topo Esquerdo: Posição e Volta -->
+        <div class="hud-race-info absolute top-3 left-3 flex gap-2.5">
+            <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 leading-none" aria-label="Posição">Pos</div>
+                <div id="hud-pos" class="font-racing text-2xl sm:text-3xl font-black text-orange-400 neon-text-orange leading-none">1º<span class="text-sm text-slate-400">/4</span></div>
+            </div>
+            <div class="glass-panel rounded-2xl px-3.5 py-2 flex flex-col justify-center">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 leading-none mb-0.5">Volta</div>
+                <div id="hud-lap" class="font-racing text-lg sm:text-xl font-bold text-white leading-none">1 / 3</div>
+            </div>
+        </div>
+
+        <!-- Topo Centro: Cronômetro -->
+        <div class="hud-timer absolute top-3 left-1/2 -translate-x-1/2 hidden sm:flex glass-panel rounded-2xl px-4 py-1.5 flex-col items-center">
+            <div class="text-[9px] uppercase tracking-widest text-cyan-300">Tempo</div>
+            <div id="hud-time" class="font-racing text-lg font-bold text-white tabular-nums">00:00.00</div>
+        </div>
+
+        <!-- Topo Direito (ao lado do botão de som): Mini-mapa + Botão Pausa -->
+        <div class="hud-tools absolute top-3 right-14 flex items-start gap-2">
+            <button id="pause-btn" title="Pausar"
+                class="pointer-events-auto glass-panel rounded-full p-2.5 text-slate-200 hover:text-cyan-300 hover:border-cyan-400 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </button>
+            <div class="glass-panel rounded-2xl p-1.5 shadow-lg">
+                <canvas id="minimap-canvas" width="110" height="110" class="w-20 h-20 sm:w-28 sm:h-28 rounded-xl"></canvas>
+            </div>
+        </div>
+
+        <!-- Contagem Regressiva (Centro) -->
+        <div id="countdown-display" class="absolute inset-0 flex items-center justify-center pointer-events-none hidden">
+            <div id="countdown-text" class="font-racing text-7xl sm:text-9xl font-black italic text-orange-400 neon-text-orange">3</div>
+        </div>
+
+        <!-- Aviso de Volta / Direção Errada -->
+        <div id="hud-toast" class="absolute top-20 left-1/2 -translate-x-1/2 glass-panel rounded-full px-5 py-1.5 font-racing text-sm sm:text-base font-bold text-cyan-300 opacity-0 transition-opacity duration-300">
+            VOLTA 2!
+        </div>
+
+        <!-- Inferior Direito: Velocímetro e Nitro (Desktop) -->
+        <div class="hud-telemetry absolute bottom-4 right-4 hidden md:flex flex-col items-end gap-2">
+            <div class="hud-speed-panel glass-panel rounded-2xl px-5 py-3">
+                <div class="hud-speed-label">VELOCIDADE</div>
+                <div class="flex items-baseline gap-2">
+                    <span id="hud-speed" class="font-racing text-4xl font-black text-cyan-300 neon-text-cyan tabular-nums leading-none">0</span>
+                    <span class="text-xs font-bold text-slate-400 uppercase">km/h</span>
+                </div>
+            </div>
+            <div class="glass-panel rounded-2xl p-2.5 w-52">
+                <div class="flex justify-between text-[10px] font-bold uppercase tracking-wider mb-1">
+                    <span class="text-orange-300">Nitro</span>
+                    <span id="hud-nitro-pct" class="text-white tabular-nums">100%</span>
+                </div>
+                <div class="w-full h-3 bg-black/60 rounded-full overflow-hidden border border-white/15">
+                    <div id="hud-nitro-bar" class="h-full w-full bg-gradient-to-r from-cyan-400 via-blue-500 to-orange-400 transition-all duration-75"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra compacta de Velocidade e Nitro para Mobile (Inferior Centro) -->
+        <div class="hud-mobile-telemetry absolute bottom-3 left-1/2 -translate-x-1/2 flex md:hidden flex-col items-center gap-1 glass-panel rounded-2xl px-4 py-1.5">
+            <div class="flex items-baseline gap-1.5">
+                <span id="hud-speed-mobile" class="font-racing text-2xl font-black text-cyan-300 tabular-nums leading-none">0</span>
+                <span class="text-[10px] font-bold text-slate-400">KM/H</span>
+            </div>
+            <div class="w-28 h-2 bg-black/60 rounded-full overflow-hidden border border-white/15">
+                <div id="hud-nitro-bar-mobile" class="h-full w-full bg-gradient-to-r from-cyan-400 to-orange-400"></div>
+            </div>
+        </div>
+
+        <!-- Controles Touch (Mobile / Tablet) -->
+        <div id="touch-controls" class="absolute inset-x-0 bottom-4 px-4 flex justify-between items-end pointer-events-none md:hidden">
+            <!-- Esquerda / Direita -->
+            <div class="flex gap-3 pointer-events-auto">
+                <button id="btn-left" aria-label="Virar à esquerda" class="touch-btn w-16 h-16 rounded-2xl flex items-center justify-center text-white text-2xl font-bold">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                </button>
+                <button id="btn-right" aria-label="Virar à direita" class="touch-btn w-16 h-16 rounded-2xl flex items-center justify-center text-white text-2xl font-bold">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+            </div>
+            <!-- Nitro / Frear / Acelerar -->
+            <div class="flex gap-2.5 items-end pointer-events-auto">
+                <button id="btn-nitro" aria-label="Usar nitro" class="touch-btn touch-btn-nitro w-14 h-14 rounded-full flex items-center justify-center font-racing text-[10px] font-black text-orange-300 border-orange-400/70">
+                    NITRO
+                </button>
+                <button id="btn-brake" aria-label="Frear ou dar ré" class="touch-btn w-14 h-16 rounded-2xl flex items-center justify-center font-bold text-xs text-red-300 border-red-400/50">
+                    RÉ
+                </button>
+                <button id="btn-gas" aria-label="Acelerar" class="touch-btn w-16 h-20 rounded-2xl flex items-center justify-center font-racing font-black text-sm text-cyan-200 border-cyan-400/70">
+                    ACEL
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         TELA DE PAUSA
+    =========================================== -->
+    <div id="pause-screen" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+        <div class="glass-panel neon-border-purple rounded-3xl p-6 w-full max-w-xs text-center">
+            <h2 class="font-racing text-3xl font-black text-cyan-300 mb-5">PAUSADO</h2>
+            <div class="flex flex-col gap-3">
+                <button id="resume-btn" class="w-full py-3 rounded-xl font-racing font-bold bg-gradient-to-r from-cyan-500 to-purple-600 hover:brightness-110 transition cursor-pointer">CONTINUAR</button>
+                <button id="settings-pause-btn" class="w-full py-3 rounded-xl font-bold bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer">CONFIGURAÇÕES</button>
+                <button id="restart-pause-btn" class="w-full py-3 rounded-xl font-bold bg-white/10 hover:bg-white/20 border border-white/15 transition cursor-pointer">REINICIAR</button>
+                <button id="menu-pause-btn" class="w-full py-3 rounded-xl font-bold bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-red-200 transition cursor-pointer">MENU PRINCIPAL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         TELA DE PÓDIO / FINAL DE CORRIDA
+    =========================================== -->
+    <div id="finish-screen" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-md p-4">
+        <div class="glass-panel neon-border-purple rounded-3xl p-6 sm:p-8 w-full max-w-md text-center">
+            <div id="finish-badge" class="inline-block px-4 py-1 rounded-full bg-orange-500/25 border border-orange-400 text-orange-300 text-xs font-bold tracking-widest uppercase mb-2">
+                Bandeira Quadriculada!
+            </div>
+            <h2 id="finish-pos" class="font-racing text-5xl sm:text-6xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-orange-400 to-cyan-400 mb-1">
+                1º LUGAR
+            </h2>
+            <p id="finish-subtitle" class="text-slate-300 text-sm mb-5">Campeão de Turbo Alagoas 3D!</p>
+
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Tempo Total</div>
+                    <div id="finish-total-time" class="font-racing text-xl font-bold text-white tabular-nums mt-0.5">00:00.00</div>
+                </div>
+                <div class="bg-black/40 rounded-2xl p-3 border border-white/10">
+                    <div class="text-[11px] uppercase tracking-wider text-slate-400">Melhor Volta</div>
+                    <div id="finish-best-lap" class="font-racing text-xl font-bold text-cyan-300 tabular-nums mt-0.5">00:00.00</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="race-again-btn" class="flex-1 py-3.5 rounded-2xl font-racing font-black bg-gradient-to-r from-cyan-500 via-purple-600 to-orange-500 hover:brightness-110 transition shadow-lg cursor-pointer">
+                    CORRER NOVAMENTE
+                </button>
+                <button id="finish-menu-btn" class="py-3.5 px-5 rounded-2xl font-bold bg-white/10 hover:bg-white/20 border border-white/20 transition cursor-pointer">
+                    MENU
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('error', function (event) {
+            const message = document.getElementById('loading-message');
+            if (message) message.textContent = 'Não foi possível carregar o jogo. Confira sua conexão e atualize a página.';
+            console.error('Erro ao carregar o jogo:', event.error || event.message);
+        });
+    </script>
+    <script defer src="canyon.js"></script>
+    <script defer src="nebula.js"></script>
+    <script defer src="nightmare.js"></script>
+    <script defer src="coast.js"></script>
+    <script defer src="game.js"></script>
+</body>
+</html>
