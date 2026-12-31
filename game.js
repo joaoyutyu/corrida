@@ -223,7 +223,7 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.shadowMap.type = THREE.PCFShadowMap; // permite ajustar a suavidade com shadow.radius
 
         // Iluminação do deserto
         const hemiLight = new THREE.HemisphereLight(0xfff6e5, 0x9c5a3c, 0.95);
@@ -237,16 +237,38 @@
         dirLight.shadow.mapSize.height = 1024;
         dirLight.shadow.camera.near = 10;
         dirLight.shadow.camera.far = 700;
-        const d = 300;
+        const d = 100; // área menor = sombra mais definida; ela acompanha o carro
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
         dirLight.shadow.camera.top = d;
         dirLight.shadow.camera.bottom = -d;
-        scene.add(dirLight);
+        scene.add(dirLight, dirLight.target);
+
+        // Soft shadows
+        dirLight.shadow.radius = 3;        // suavidade da borda
+        dirLight.shadow.bias = -0.0005;
+        dirLight.shadow.normalBias = 0.6;  // evita listras nas superfícies
+        const sunOffset = dirLight.position.clone();
+        const sunCenter = new THREE.Vector3(), sunDir = new THREE.Vector3();
+        const sunRight = new THREE.Vector3(), sunUp = new THREE.Vector3();
+
+        function followShadows(focus) {
+            // anda em passos de um texel para a sombra não tremer
+            sunDir.copy(sunOffset).normalize();
+            sunRight.set(0, 1, 0).cross(sunDir).normalize();
+            sunUp.crossVectors(sunDir, sunRight);
+            const texel = 200 / dirLight.shadow.mapSize.x;
+            const snap = axis => Math.round(focus.dot(axis) / texel) * texel;
+            sunCenter.set(0, 0, 0).addScaledVector(sunRight, snap(sunRight))
+                .addScaledVector(sunUp, snap(sunUp)).addScaledVector(sunDir, focus.dot(sunDir));
+            dirLight.target.position.copy(sunCenter);
+            dirLight.position.copy(sunCenter).add(sunOffset);
+        }
 
         function applyQualitySettings(quality) {
             selectedQuality = quality;
-            PBR.setQuality(quality);
+            PBR.setQuality(FX.on('pbr') ? quality : 'low');
+            Scatter.setQuality(quality);
             const space = selectedTrack === 'nebula';
             const nightmare = selectedTrack === 'nightmare';
             const coast = selectedTrack === 'coast';
@@ -258,17 +280,17 @@
             if (quality === 'low') {
                 renderer.setPixelRatio(1);
                 renderer.shadowMap.enabled = false;
-                scene.fog.density = space ? 0.0011 : nightmare ? 0.0021 : coast ? 0.0008 : 0.002;
+                scene.userData.fog = 1.2 * (space ? 0.0011 : nightmare ? 0.0021 : coast ? 0.0008 : 0.002);
             } else if (quality === 'medium') {
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
                 renderer.shadowMap.enabled = true;
                 dirLight.shadow.mapSize.set(1024, 1024);
-                scene.fog.density = space ? 0.00075 : nightmare ? 0.00145 : coast ? 0.0005 : 0.0014;
+                scene.userData.fog = 1.2 * (space ? 0.00075 : nightmare ? 0.00145 : coast ? 0.0005 : 0.0014);
             } else {
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                 renderer.shadowMap.enabled = true;
                 dirLight.shadow.mapSize.set(2048, 2048);
-                scene.fog.density = space ? 0.0006 : coast ? 0.0004 : 0.0011;
+                scene.userData.fog = 1.2 * (space ? 0.0006 : coast ? 0.0004 : 0.0011);
             }
         }
 
@@ -1435,7 +1457,18 @@
                 if (cfg.isPlayer) playerCar = car;
             });
             updateCarPreview();
+            Scatter.apply(trackGroup, trackPoints, trackRights, HALF_WIDTH, selectedTrack);
             PBR.apply(renderer, scene, trackGroup, hemiLight, selectedTrack);
+            Sky.apply(renderer, scene, trackGroup, selectedTrack);
+            Lamps.setup(scene, trackGroup, selectedTrack);
+            Reflexo.addPuddles(trackGroup, trackPoints, trackRights, HALF_WIDTH);
+            const enableShadows = cast => object => {
+                if (!object.isMesh || object.material.transparent || object.material.isMeshBasicMaterial) return;
+                object.receiveShadow = true;
+                if (cast) object.castShadow = true;
+            };
+            trackGroup.traverse(enableShadows(false));
+            cars.forEach(car => car.mesh.group.traverse(enableShadows(true)));
         }
 
         /* =====================================================================
@@ -1978,6 +2011,7 @@
             hemiLight.groundColor.setHex(space ? 0x3b126b : nightmare ? 0x2e1042 : coast ? 0x4b7752 : 0x9c5a3c);
             dirLight.color.setHex(space ? 0xf0abfc : nightmare ? 0xffedd5 : 0xfff2cc);
             dirLight.position.set(nightmare ? -180 : 180, nightmare ? 220 : 210, nightmare ? -240 : 130);
+            sunOffset.copy(dirLight.position);
             camera.far = coast ? 3400 : space ? 2600 : nightmare ? 2000 : 1400;
             camera.updateProjectionMatrix();
             applyQualitySettings(selectedQuality);
@@ -2434,7 +2468,20 @@
             }
 
             sound.updateMusic(gameState === 'racing');
+            if (playerCar) followShadows(playerCar.mesh.group.position);
+            // aplica as opções de Configurações a cada quadro
+            const fx = id => FX.on(id) ? selectedQuality : 'low';
+            PBR.setQuality(fx('pbr'));
+            dirLight.castShadow = FX.on('shadows');
+            dirLight.shadow.radius = 3 * FX.value('shadows');
+            scene.fog.density = (scene.userData.fog || 0.001) * FX.value('fog');
+            Scatter.setAmount(FX.value('scatter'));
+            Sky.setClouds(FX.value('clouds'));
+            Lamps.update(camera, playerCar && playerCar.mesh.group, fx('lights'));
+            if (gameState !== 'paused') Particles.update(dt, scene, camera, cars, selectedTrack, fx('particles'));
             Reflexo.render(renderer, scene, camera, trackGroup, selectedQuality);
+            AO.render(renderer, scene, camera, fx('ao'));
+            MotionBlur.render(renderer, camera, playerCar, gameState === 'racing', fx('blur'));
         }
 
         window.addEventListener('resize', () => {
