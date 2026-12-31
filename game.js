@@ -246,6 +246,7 @@
 
         function applyQualitySettings(quality) {
             selectedQuality = quality;
+            PBR.setQuality(quality);
             const space = selectedTrack === 'nebula';
             const nightmare = selectedTrack === 'nightmare';
             const coast = selectedTrack === 'coast';
@@ -1434,6 +1435,7 @@
                 if (cfg.isPlayer) playerCar = car;
             });
             updateCarPreview();
+            PBR.apply(renderer, scene, trackGroup, hemiLight, selectedTrack);
         }
 
         /* =====================================================================
@@ -2432,7 +2434,7 @@
             }
 
             sound.updateMusic(gameState === 'racing');
-            renderer.render(scene, camera);
+            Reflexo.render(renderer, scene, camera, trackGroup, selectedQuality);
         }
 
         window.addEventListener('resize', () => {

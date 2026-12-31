@@ -71,6 +71,7 @@ function buildCoastalScenery(group, points, rights, halfWidth, rampIndex) {
         new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.22, metalness: 0.18, transparent: true, opacity: 0.88 }));
     ocean.rotation.x = -Math.PI / 2;
     ocean.receiveShadow = true;
+    ocean.userData.water = true;
     group.add(ocean);
 
     const terrainGeometry = new THREE.PlaneGeometry(1400, 1400, 110, 110);
